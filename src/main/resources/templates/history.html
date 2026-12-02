@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Borrowing History')}"></head>
+<body class="bg-light">
+
+    <!-- Sidebar Fragment -->
+    <div th:replace="~{fragments/layout :: sidebar('history')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        <!-- Topbar Fragment -->
+        <div th:replace="~{fragments/layout :: topbar('Borrowing History')}"></div>
+
+        <main class="page-content">
+            <!-- Prototype Educational Notice -->
+            <div th:replace="~{fragments/layout :: banner}"></div>
+
+            <!-- Page Header -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h2 class="h4 fw-bold text-navy mb-1">Borrowing Ledger & History</h2>
+                    <p class="text-secondary small mb-0">Complete historical audit trail of all issued, returned, and ongoing book loans.</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="LibraryStore.resetToDefaults(); location.reload();">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Demo Ledger
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search & Status Filter Bar -->
+            <div class="custom-card shadow-sm border-0 p-3 mb-4">
+                <div class="row g-2 align-items-center">
+                    <div class="col-12 col-md-7">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-search"></i></span>
+                            <input type="text" id="historySearchInput" class="form-control border-start-0" placeholder="Search by title, author, or Transaction ID (e.g. TXN-1001)...">
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-5">
+                        <div class="d-flex gap-2">
+                            <select id="statusFilter" class="form-select">
+                                <option value="ALL">All Transaction Statuses</option>
+                                <option value="ACTIVE">Active Loans</option>
+                                <option value="DUE_SOON">Due Soon (&le; 3 Days)</option>
+                                <option value="OVERDUE">Overdue Loans</option>
+                                <option value="RETURNED">Completed Returns</option>
+                            </select>
+                            <button type="button" class="btn btn-light border flex-shrink-0" onclick="clearFilters()" title="Reset Filters">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- History Table -->
+            <div class="custom-card shadow-sm border-0">
+                <div class="custom-card-header bg-white">
+                    <h3 class="custom-card-title fs-6">
+                        <i class="bi bi-clock-history text-teal-primary me-2"></i>Borrowing Records (<span id="historyCountBadge">0</span>)
+                    </h3>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table custom-table table-hover align-middle mb-0" id="historyTable">
+                        <thead>
+                            <tr>
+                                <th>Txn ID</th>
+                                <th>Book Title & Author</th>
+                                <th>Category</th>
+                                <th>Issue Date</th>
+                                <th>Due Date</th>
+                                <th>Actual Return Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="historyTbody">
+                            <!-- Populated dynamically from localStorage -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="noHistoryFound" class="empty-state d-none">
+                    <div class="empty-state-icon">
+                        <i class="bi bi-folder2-open"></i>
+                    </div>
+                    <h5 class="fw-bold">No History Records Found</h5>
+                    <p class="text-secondary small mb-3">No transactions match your current search criteria or filter selection.</p>
+                    <button type="button" class="btn btn-sm btn-outline-teal" onclick="clearFilters()">Clear Filters</button>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Footer Fragment -->
+        <div th:replace="~{fragments/layout :: footer}"></div>
+    </div>
+
+    <!-- Layout Scripts -->
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+
+    <script>
+        let allTransactions = [];
+
+        document.addEventListener('DOMContentLoaded', function () {
+            allTransactions = LibraryStore.getTransactions();
+            renderHistory();
+
+            document.getElementById('historySearchInput').addEventListener('input', renderHistory);
+            document.getElementById('statusFilter').addEventListener('change', renderHistory);
+        });
+
+        function clearFilters() {
+            document.getElementById('historySearchInput').value = '';
+            document.getElementById('statusFilter').value = 'ALL';
+            renderHistory();
+        }
+
+        function renderHistory() {
+            const query = document.getElementById('historySearchInput').value.toLowerCase().trim();
+            const status = document.getElementById('statusFilter').value;
+
+            const filtered = allTransactions.filter(tx => {
+                const matchesQuery = !query ||
+                    tx.transactionId.toLowerCase().includes(query) ||
+                    tx.bookTitle.toLowerCase().includes(query) ||
+                    tx.bookAuthor.toLowerCase().includes(query);
+
+                let matchesStatus = (status === 'ALL');
+                if (!matchesStatus) {
+                    if (status === 'RETURNED') matchesStatus = (tx.status === 'RETURNED' || !!tx.returnDate);
+                    else if (status === 'OVERDUE') matchesStatus = (tx.status === 'OVERDUE' && !tx.returnDate);
+                    else if (status === 'DUE_SOON') matchesStatus = (tx.status === 'DUE_SOON' && !tx.returnDate);
+                    else if (status === 'ACTIVE') matchesStatus = (tx.status === 'ACTIVE' && !tx.returnDate);
+                }
+
+                return matchesQuery && matchesStatus;
+            });
+
+            const tbody = document.getElementById('historyTbody');
+            const noHistory = document.getElementById('noHistoryFound');
+            const badge = document.getElementById('historyCountBadge');
+
+            badge.textContent = filtered.length;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                noHistory.classList.remove('d-none');
+            } else {
+                noHistory.classList.add('d-none');
+                let html = '';
+                filtered.forEach(tx => {
+                    let badgeHtml = '';
+                    let returnDateHtml = '';
+
+                    if (tx.returnDate || tx.status === 'RETURNED') {
+                        badgeHtml = `<span class="badge-status badge-returned"><i class="bi bi-check2-all"></i> Returned</span>`;
+                        returnDateHtml = `<span class="fw-semibold text-success"><i class="bi bi-calendar-check me-1"></i>${tx.returnDate}</span>`;
+                    } else if (tx.status === 'OVERDUE') {
+                        badgeHtml = `<span class="badge-status badge-overdue"><i class="bi bi-exclamation-circle-fill"></i> Overdue</span>`;
+                        returnDateHtml = `<span class="text-danger small fst-italic">Pending Return (Late)</span>`;
+                    } else if (tx.status === 'DUE_SOON') {
+                        badgeHtml = `<span class="badge-status badge-duesoon"><i class="bi bi-clock-history"></i> Due Soon</span>`;
+                        returnDateHtml = `<span class="text-warning-emphasis small fst-italic">Active Loan (&le; 3d)</span>`;
+                    } else {
+                        badgeHtml = `<span class="badge-status badge-active"><i class="bi bi-check-circle"></i> Active Loan</span>`;
+                        returnDateHtml = `<span class="text-muted small fst-italic">Active Loan</span>`;
+                    }
+
+                    html += `
+                        <tr>
+                            <td><span class="fw-mono small text-muted">${tx.transactionId}</span></td>
+                            <td>
+                                <div class="fw-bold text-navy">${tx.bookTitle}</div>
+                                <div class="text-secondary small">${tx.bookAuthor}</div>
+                            </td>
+                            <td><span class="badge badge-category">${tx.category || 'General'}</span></td>
+                            <td>${tx.issueDate}</td>
+                            <td class="fw-semibold">${tx.dueDate}</td>
+                            <td>${returnDateHtml}</td>
+                            <td>${badgeHtml}</td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            }
+        }
+    </script>
+</body>
+</html>

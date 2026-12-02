@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(pageTitle)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle != null ? pageTitle + ' - Athena Library' : 'Athena College Library'}">Athena College Library</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Bootstrap Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <!-- Custom Application CSS -->
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+    <!-- Sidebar Fragment -->
+    <aside th:fragment="sidebar(activeItem)" id="mainSidebar" class="sidebar">
+        <a th:href="@{/dashboard}" class="sidebar-brand">
+            <i class="bi bi-book-half"></i>
+            <span>Athena Library</span>
+        </a>
+
+        <div class="sidebar-nav">
+            <div class="sidebar-heading">Core Portal</div>
+            <a th:href="@{/dashboard}" class="nav-link-custom" th:classappend="${activeItem == 'dashboard' ? 'active' : ''}">
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span>Dashboard</span>
+            </a>
+            <a th:href="@{/catalog}" class="nav-link-custom" th:classappend="${activeItem == 'catalog' ? 'active' : ''}">
+                <i class="bi bi-collection-fill"></i>
+                <span>Book Catalog</span>
+            </a>
+            <a th:href="@{/issue}" class="nav-link-custom" th:classappend="${activeItem == 'issue' ? 'active' : ''}">
+                <i class="bi bi-journal-plus"></i>
+                <span>Issue Books</span>
+            </a>
+            <a th:href="@{/issued-books}" class="nav-link-custom" th:classappend="${activeItem == 'issued-books' ? 'active' : ''}">
+                <i class="bi bi-journal-bookmark-fill"></i>
+                <span>My Issued Books</span>
+            </a>
+            <a th:href="@{/history}" class="nav-link-custom" th:classappend="${activeItem == 'history' ? 'active' : ''}">
+                <i class="bi bi-clock-history"></i>
+                <span>Borrowing History</span>
+            </a>
+
+            <div class="sidebar-heading mt-3">Account & Admin</div>
+            <a th:href="@{/register}" class="nav-link-custom" th:classappend="${activeItem == 'register' ? 'active' : ''}">
+                <i class="bi bi-person-plus-fill"></i>
+                <span>Register Student</span>
+            </a>
+            <a th:href="@{/login}" class="nav-link-custom text-danger-emphasis">
+                <i class="bi bi-box-arrow-right"></i>
+                <span>Sign Out</span>
+            </a>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="student-mini-profile">
+                <div class="student-avatar student-initials-display">AR</div>
+                <div class="overflow-hidden">
+                    <div class="text-white fw-bold small text-truncate student-name-display">Alex Rivera</div>
+                    <div class="text-secondary small text-truncate student-id-display">STU-2024-001</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Top Navigation Bar Fragment -->
+    <header th:fragment="topbar(pageTitle)" class="topbar">
+        <div class="d-flex align-items-center gap-3">
+            <button id="sidebarToggleBtn" class="btn btn-sm btn-light d-lg-none" type="button" aria-label="Toggle Navigation">
+                <i class="bi bi-list fs-5"></i>
+            </button>
+            <h1 class="h5 mb-0 fw-bold text-navy" th:text="${pageTitle}">Dashboard</h1>
+        </div>
+
+        <div class="d-flex align-items-center gap-3">
+            <!-- Automated return educational tooltip pill -->
+            <span class="badge bg-light text-secondary border d-none d-md-inline-flex align-items-center gap-1 py-2 px-3"
+                  data-bs-toggle="tooltip" data-bs-placement="bottom" title="Frontend-only prototype: Due dates and status updates are calculated dynamically via JavaScript. Real automated returns require a backend scheduler and database.">
+                <i class="bi bi-cpu text-teal-primary"></i>
+                <small class="fw-semibold">14-Day Automated Math</small>
+            </span>
+
+            <!-- Notifications indicator -->
+            <a th:href="@{/issued-books}" class="btn btn-sm btn-light position-relative" title="Overdue & Due Soon Alerts">
+                <i class="bi bi-bell-fill text-secondary"></i>
+                <span id="topbarAlertBadge" class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style="display: none;">
+                    <span class="visually-hidden">New alerts</span>
+                </span>
+            </a>
+
+            <!-- Student Profile Badge -->
+            <div class="dropdown">
+                <button class="btn btn-sm btn-light d-flex align-items-center gap-2 border dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                    <span class="student-avatar student-initials-display" style="width: 28px; height: 28px; font-size: 0.75rem;">AR</span>
+                    <span class="student-name-display d-none d-sm-inline fw-semibold small">Alex Rivera</span>
+                </button>
+                <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                    <li class="px-3 py-1">
+                        <div class="fw-bold small student-name-display">Alex Rivera</div>
+                        <div class="text-muted small student-id-display">STU-2024-001</div>
+                    </li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item small" th:href="@{/dashboard}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a></li>
+                    <li><a class="dropdown-item small" th:href="@{/issued-books}"><i class="bi bi-journal-check me-2"></i>My Books</a></li>
+                    <li><a class="dropdown-item small" href="#" onclick="LibraryStore.resetToDefaults(); location.reload();"><i class="bi bi-arrow-counterclockwise me-2 text-warning"></i>Reset Sample Data</a></li>
+                    <li><hr class="dropdown-divider"></li>
+                    <li><a class="dropdown-item small text-danger" th:href="@{/login}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+                </ul>
+            </div>
+        </div>
+    </header>
+
+    <!-- Prototype Educational Banner Fragment -->
+    <div th:fragment="banner" class="prototype-notice">
+        <i class="bi bi-info-circle-fill flex-shrink-0"></i>
+        <div class="flex-grow-1">
+            <strong>Frontend-Only Prototype Notice:</strong>
+            This is an educational prototype built with Spring Boot, Thymeleaf, and Vanilla JavaScript.
+            Book inventory and borrowing actions are simulated in browser <code>localStorage</code>.
+            Real-world automated returns and overdue enforcement require a production database and scheduled background tasks.
+        </div>
+    </div>
+
+    <!-- Footer Fragment -->
+    <footer th:fragment="footer" class="py-4 px-4 bg-white border-top mt-auto">
+        <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 text-secondary small">
+            <div>&copy; 2026 <strong>Athena College Library System</strong>. Student Learning Prototype.</div>
+            <div class="d-flex gap-3">
+                <span>Java 17 &bull; Spring Boot &bull; Thymeleaf &bull; Bootstrap 5</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts Fragment -->
+    <div th:fragment="scripts">
+        <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+        <!-- Bootstrap 5 Bundle JS -->
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+        <!-- Application State Store JS -->
+        <script th:src="@{/js/library-store.js}"></script>
+        <script>
+            // Enable Bootstrap tooltips globally
+            document.addEventListener('DOMContentLoaded', function () {
+                const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+                tooltipTriggerList.map(function (tooltipTriggerEl) {
+                    return new bootstrap.Tooltip(tooltipTriggerEl);
+                });
+
+                // Check for overdue alerts to show topbar dot
+                const txs = LibraryStore.getActiveIssuedBooks();
+                const hasOverdueOrDueSoon = txs.some(t => t.status === 'OVERDUE' || t.status === 'DUE_SOON');
+                const badge = document.getElementById('topbarAlertBadge');
+                if (badge && hasOverdueOrDueSoon) {
+                    badge.style.display = 'block';
+                }
+            });
+        </script>
+    </div>
+
+</body>
+</html>

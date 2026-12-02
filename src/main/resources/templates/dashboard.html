@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Dashboard')}"></head>
+<body class="bg-light">
+
+    <!-- Sidebar Fragment -->
+    <div th:replace="~{fragments/layout :: sidebar('dashboard')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        <!-- Topbar Fragment -->
+        <div th:replace="~{fragments/layout :: topbar('Student Dashboard')}"></div>
+
+        <main class="page-content">
+            <!-- Prototype Educational Notice -->
+            <div th:replace="~{fragments/layout :: banner}"></div>
+
+            <!-- Welcome Header & Quick Actions -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h2 class="h4 fw-bold text-navy mb-1">
+                        Welcome back, <span class="student-name-display text-teal-primary" th:text="${student.fullName}">Alex Rivera</span>!
+                    </h2>
+                    <p class="text-secondary small mb-0">
+                        Academic Portal &bull; <span class="student-id-display fw-semibold" th:text="${student.studentId}">STU-2024-001</span> &bull; 
+                        <span id="currentDateDisplay">Today</span>
+                    </p>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2">
+                    <a th:href="@{/catalog}" class="btn btn-outline-teal d-flex align-items-center gap-2">
+                        <i class="bi bi-search"></i>
+                        <span>Browse Catalog</span>
+                    </a>
+                    <a th:href="@{/issue}" class="btn btn-teal d-flex align-items-center gap-2 shadow-sm">
+                        <i class="bi bi-journal-plus"></i>
+                        <span>Issue a Book</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Overdue Warning Banner (Dynamically shown if overdue count > 0) -->
+            <div id="overdueAlertBanner" class="alert alert-danger d-flex align-items-center justify-content-between p-3 rounded-3 shadow-sm mb-4 d-none" role="alert">
+                <div class="d-flex align-items-center gap-3">
+                    <div class="p-2 bg-danger-subtle text-danger rounded-circle">
+                        <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+                    </div>
+                    <div>
+                        <h6 class="alert-heading fw-bold mb-0">Attention: Overdue Books Detected</h6>
+                        <span class="small" id="overdueAlertMsg">You have overdue books that require return to avoid late fees.</span>
+                    </div>
+                </div>
+                <a th:href="@{/issued-books}" class="btn btn-sm btn-danger fw-semibold px-3">Review & Return</a>
+            </div>
+
+            <!-- Metric Cards Row -->
+            <div class="row g-3 mb-4">
+                
+                <!-- Card 1: Available Books -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="stat-card stat-available">
+                        <div>
+                            <div class="stat-count text-dark" id="statTotalAvailable" th:text="${totalAvailable}">44</div>
+                            <div class="stat-label">Total Available Copies</div>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-bookshelf"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 2: Currently Issued -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="stat-card stat-issued">
+                        <div>
+                            <div class="stat-count text-dark" id="statCurrentlyIssued" th:text="${currentlyIssued}">3</div>
+                            <div class="stat-label">Currently Borrowed</div>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-journal-check"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 3: Books Due Soon -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="stat-card stat-duesoon">
+                        <div>
+                            <div class="stat-count text-warning-emphasis" id="statDueSoon" th:text="${dueSoon}">1</div>
+                            <div class="stat-label">Due Soon (&le; 3 Days)</div>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-clock-history"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Card 4: Overdue Books -->
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="stat-card stat-overdue">
+                        <div>
+                            <div class="stat-count text-danger" id="statOverdue" th:text="${overdue}">1</div>
+                            <div class="stat-label">Overdue Books</div>
+                        </div>
+                        <div class="stat-icon">
+                            <i class="bi bi-exclamation-circle"></i>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Recently Issued Books Section -->
+            <div class="custom-card shadow-sm border-0">
+                <div class="custom-card-header bg-white">
+                    <div>
+                        <h3 class="custom-card-title fs-6">
+                            <i class="bi bi-bookmark-star text-teal-primary me-2"></i>My Active Loans
+                        </h3>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <a th:href="@{/issued-books}" class="btn btn-sm btn-light border text-secondary fw-semibold">
+                            View All Active Loans <i class="bi bi-arrow-right ms-1"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table custom-table table-hover align-middle mb-0" id="dashboardLoansTable">
+                        <thead>
+                            <tr>
+                                <th>Book Title & Author</th>
+                                <th>Category</th>
+                                <th>Issue Date</th>
+                                <th>Due Date</th>
+                                <th>Remaining</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="dashboardLoansTbody">
+                            <!-- Populated dynamically via JavaScript from localStorage with SSR fallback -->
+                            <tr th:each="tx : ${recentLoans}">
+                                <td>
+                                    <div class="fw-bold text-navy" th:text="${tx.bookTitle}">Clean Code</div>
+                                    <div class="text-secondary small" th:text="${tx.bookAuthor}">Robert C. Martin</div>
+                                </td>
+                                <td>
+                                    <span class="badge badge-category" th:text="${tx.category}">Computer Science</span>
+                                </td>
+                                <td th:text="${tx.issueDate}">2026-10-25</td>
+                                <td class="fw-semibold" th:text="${tx.dueDate}">2026-11-08</td>
+                                <td>
+                                    <span th:text="${tx.daysRemaining + ' days'}">10 days</span>
+                                </td>
+                                <td>
+                                    <span th:if="${tx.status == 'ACTIVE'}" class="badge-status badge-active">
+                                        <i class="bi bi-check-circle"></i> Active
+                                    </span>
+                                    <span th:if="${tx.status == 'DUE_SOON'}" class="badge-status badge-duesoon">
+                                        <i class="bi bi-exclamation-triangle"></i> Due Soon
+                                    </span>
+                                    <span th:if="${tx.status == 'OVERDUE'}" class="badge-status badge-overdue">
+                                        <i class="bi bi-x-circle"></i> Overdue
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <a th:href="@{/issued-books}" class="btn btn-sm btn-outline-teal">Manage</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State if no active loans -->
+                <div id="dashboardEmptyState" class="empty-state d-none">
+                    <div class="empty-state-icon">
+                        <i class="bi bi-journal-check"></i>
+                    </div>
+                    <h5 class="fw-bold">No Active Loans</h5>
+                    <p class="text-secondary small mb-3">You currently have no borrowed books from the library.</p>
+                    <a th:href="@{/issue}" class="btn btn-teal btn-sm px-3">
+                        <i class="bi bi-plus-lg me-1"></i>Issue Your First Book
+                    </a>
+                </div>
+            </div>
+
+            <!-- Quick Action Portlets -->
+            <div class="row g-3">
+                <div class="col-12 col-md-4">
+                    <div class="card p-3 border-0 shadow-sm rounded-3 h-100 bg-white">
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <div class="p-2 bg-primary-subtle text-primary rounded-3 fs-5"><i class="bi bi-collection"></i></div>
+                            <h6 class="fw-bold mb-0">Book Catalog</h6>
+                        </div>
+                        <p class="text-secondary small mb-3">Explore our 12+ academic books, filter by department, or add a mock book to the session.</p>
+                        <a th:href="@{/catalog}" class="btn btn-sm btn-light border mt-auto text-start">Open Catalog &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="card p-3 border-0 shadow-sm rounded-3 h-100 bg-white">
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <div class="p-2 bg-success-subtle text-success rounded-3 fs-5"><i class="bi bi-calendar2-check"></i></div>
+                            <h6 class="fw-bold mb-0">Issue Desk</h6>
+                        </div>
+                        <p class="text-secondary small mb-3">Select any available book to trigger an automated 14-day borrowing confirmation.</p>
+                        <a th:href="@{/issue}" class="btn btn-sm btn-light border mt-auto text-start">Issue Books &rarr;</a>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <div class="card p-3 border-0 shadow-sm rounded-3 h-100 bg-white">
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <div class="p-2 bg-warning-subtle text-warning-emphasis rounded-3 fs-5"><i class="bi bi-clock-history"></i></div>
+                            <h6 class="fw-bold mb-0">Transaction History</h6>
+                        </div>
+                        <p class="text-secondary small mb-3">Audit your completed book returns, timestamps, and active loan statuses in one place.</p>
+                        <a th:href="@{/history}" class="btn btn-sm btn-light border mt-auto text-start">View History &rarr;</a>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Footer Fragment -->
+        <div th:replace="~{fragments/layout :: footer}"></div>
+    </div>
+
+    <!-- Layout Scripts -->
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // Set friendly date
+            const today = new Date();
+            const dateStr = today.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+            const dateEl = document.getElementById('currentDateDisplay');
+            if (dateEl) dateEl.textContent = dateStr;
+
+            // Hydrate metrics and table from localStorage state
+            hydrateDashboard();
+        });
+
+        function hydrateDashboard() {
+            const books = LibraryStore.getBooks();
+            const txs = LibraryStore.getActiveIssuedBooks();
+
+            // Total available copies
+            const totalAvailable = books.reduce((sum, b) => sum + (parseInt(b.availableCopies) || 0), 0);
+            const currentlyIssued = txs.length;
+            const dueSoon = txs.filter(t => t.status === 'DUE_SOON').length;
+            const overdue = txs.filter(t => t.status === 'OVERDUE').length;
+
+            document.getElementById('statTotalAvailable').textContent = totalAvailable;
+            document.getElementById('statCurrentlyIssued').textContent = currentlyIssued;
+            document.getElementById('statDueSoon').textContent = dueSoon;
+            document.getElementById('statOverdue').textContent = overdue;
+
+            // Overdue banner
+            const overdueBanner = document.getElementById('overdueAlertBanner');
+            const overdueMsg = document.getElementById('overdueAlertMsg');
+            if (overdue > 0) {
+                overdueMsg.textContent = `You have ${overdue} overdue book${overdue > 1 ? 's' : ''}. Please return them to restore library inventory.`;
+                overdueBanner.classList.remove('d-none');
+            } else {
+                overdueBanner.classList.add('d-none');
+            }
+
+            // Hydrate Table
+            const tbody = document.getElementById('dashboardLoansTbody');
+            const emptyState = document.getElementById('dashboardEmptyState');
+
+            if (txs.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('d-none');
+            } else {
+                emptyState.classList.add('d-none');
+                let html = '';
+                txs.forEach(tx => {
+                    let badgeHtml = '';
+                    if (tx.status === 'OVERDUE') {
+                        badgeHtml = `<span class="badge-status badge-overdue"><i class="bi bi-exclamation-circle-fill"></i> Overdue (${Math.abs(tx.daysRemaining)}d)</span>`;
+                    } else if (tx.status === 'DUE_SOON') {
+                        badgeHtml = `<span class="badge-status badge-duesoon"><i class="bi bi-clock-history"></i> Due Soon (${tx.daysRemaining}d left)</span>`;
+                    } else {
+                        badgeHtml = `<span class="badge-status badge-active"><i class="bi bi-check-circle-fill"></i> Active (${tx.daysRemaining}d left)</span>`;
+                    }
+
+                    html += `
+                        <tr>
+                            <td>
+                                <div class="fw-bold text-navy">${tx.bookTitle}</div>
+                                <div class="text-secondary small">${tx.bookAuthor}</div>
+                            </td>
+                            <td><span class="badge badge-category">${tx.category || 'General'}</span></td>
+                            <td>${tx.issueDate}</td>
+                            <td class="fw-semibold">${tx.dueDate}</td>
+                            <td>${tx.daysRemaining < 0 ? '<span class="text-danger fw-bold">' + Math.abs(tx.daysRemaining) + ' days late</span>' : tx.daysRemaining + ' days'}</td>
+                            <td>${badgeHtml}</td>
+                            <td class="text-end">
+                                <a href="/issued-books" class="btn btn-sm btn-outline-teal">Manage &rarr;</a>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            }
+        }
+    </script>
+</body>
+</html>

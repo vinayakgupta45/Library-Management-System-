@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Book Catalog')}"></head>
+<body class="bg-light">
+
+    <!-- Sidebar Fragment -->
+    <div th:replace="~{fragments/layout :: sidebar('catalog')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        <!-- Topbar Fragment -->
+        <div th:replace="~{fragments/layout :: topbar('Library Catalog')}"></div>
+
+        <main class="page-content">
+            <!-- Prototype Educational Notice -->
+            <div th:replace="~{fragments/layout :: banner}"></div>
+
+            <!-- Header and Add Book Action -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h2 class="h4 fw-bold text-navy mb-1">Book Catalog & Inventory</h2>
+                    <p class="text-secondary small mb-0">Browse through college textbooks, reference manuals, and research literature.</p>
+                </div>
+                <button type="button" class="btn btn-teal d-flex align-items-center gap-2 shadow-sm" data-bs-toggle="modal" data-bs-target="#addBookModal">
+                    <i class="bi bi-plus-circle-fill"></i>
+                    <span>Add New Book (Prototype)</span>
+                </button>
+            </div>
+
+            <!-- Filters & Search Toolbar -->
+            <div class="custom-card shadow-sm border-0 p-3 mb-4">
+                <div class="row g-2 align-items-center">
+                    
+                    <!-- Search Input -->
+                    <div class="col-12 col-md-5">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-search"></i></span>
+                            <input type="text" id="catalogSearchInput" class="form-control border-start-0" placeholder="Search by title, author, or ISBN...">
+                        </div>
+                    </div>
+
+                    <!-- Category Filter -->
+                    <div class="col-6 col-md-3">
+                        <select id="categoryFilter" class="form-select">
+                            <option value="ALL">All Categories</option>
+                            <option value="Computer Science">Computer Science</option>
+                            <option value="Artificial Intelligence">Artificial Intelligence</option>
+                            <option value="Data Science">Data Science</option>
+                            <option value="Mathematics">Mathematics</option>
+                            <option value="Physics">Physics</option>
+                            <option value="Literature">Literature</option>
+                        </select>
+                    </div>
+
+                    <!-- Availability Filter -->
+                    <div class="col-6 col-md-2">
+                        <select id="availabilityFilter" class="form-select">
+                            <option value="ALL">All Statuses</option>
+                            <option value="AVAILABLE">Available Only</option>
+                            <option value="OUT_OF_STOCK">Out of Stock</option>
+                        </select>
+                    </div>
+
+                    <!-- Sort -->
+                    <div class="col-12 col-md-2">
+                        <select id="sortOrder" class="form-select">
+                            <option value="TITLE_ASC">Title (A &rarr; Z)</option>
+                            <option value="TITLE_DESC">Title (Z &rarr; A)</option>
+                            <option value="COPIES_DESC">Most Available</option>
+                        </select>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Books Grid Container -->
+            <div class="row g-3" id="booksGridContainer">
+                <!-- Dynamically rendered via JavaScript from LibraryStore with SSR fallback -->
+                <div class="col-12 col-md-6 col-xl-4" th:each="book : ${books}">
+                    <div class="book-card shadow-sm">
+                        <div class="book-card-cover" th:style="'background: ' + ${book.coverBg} + ';'">
+                            <i class="bi bi-book"></i>
+                            <span class="badge position-absolute top-0 end-0 m-2 px-2 py-1"
+                                  th:classappend="${book.availableCopies > 0 ? 'bg-success' : 'bg-danger'}"
+                                  th:text="${book.availableCopies > 0 ? book.availableCopies + ' Available' : 'Out of Stock'}">
+                                Available
+                            </span>
+                        </div>
+                        <div class="book-card-body">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge badge-category" th:text="${book.category}">Computer Science</span>
+                                <small class="text-muted fw-mono" th:text="${book.id}">BK-101</small>
+                            </div>
+                            <h3 class="book-card-title fs-6 text-truncate-2" th:text="${book.title}">Clean Code</h3>
+                            <div class="book-card-author text-truncate">
+                                <i class="bi bi-pen me-1"></i><span th:text="${book.author}">Robert C. Martin</span>
+                            </div>
+                            <div class="mt-auto pt-2 text-secondary small">
+                                <div><small class="text-muted">ISBN:</small> <span class="fw-mono" th:text="${book.isbn}">978-0132350884</span></div>
+                                <div><small class="text-muted">Total Copies:</small> <span class="fw-bold" th:text="${book.totalCopies}">8</span></div>
+                            </div>
+                        </div>
+                        <div class="book-card-footer">
+                            <span class="small fw-semibold" th:classappend="${book.availableCopies > 0 ? 'text-teal-primary' : 'text-danger'}">
+                                <i class="bi" th:classappend="${book.availableCopies > 0 ? 'bi-check2' : 'bi-x'}"></i>
+                                <span th:text="${book.availableCopies + ' of ' + book.totalCopies + ' in stock'}">5 of 8 in stock</span>
+                            </span>
+                            <a th:href="@{/issue}" class="btn btn-sm btn-outline-teal">
+                                <i class="bi bi-journal-plus me-1"></i>Issue
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty Search Results State -->
+            <div id="noBooksFound" class="empty-state d-none">
+                <div class="empty-state-icon">
+                    <i class="bi bi-search"></i>
+                </div>
+                <h5 class="fw-bold">No Matching Books Found</h5>
+                <p class="text-secondary small mb-3">Try adjusting your search query, clearing filters, or adding a new book record.</p>
+                <button type="button" class="btn btn-outline-secondary btn-sm" onclick="resetFilters()">Clear Filters</button>
+            </div>
+
+        </main>
+
+        <!-- Footer Fragment -->
+        <div th:replace="~{fragments/layout :: footer}"></div>
+    </div>
+
+    <!-- Add Book Modal Dialog -->
+    <div class="modal fade" id="addBookModal" tabindex="-1" aria-labelledby="addBookModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header border-bottom p-4 pb-3">
+                    <h5 class="modal-title fw-bold" id="addBookModalLabel">
+                        <i class="bi bi-bookmark-plus text-teal-primary me-2"></i>Add Book to Catalog
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-muted small mb-3">Add a simulated textbook to the current library inventory session.</p>
+                    
+                    <form id="addBookForm" novalidate>
+                        <div class="mb-3">
+                            <label for="bookTitleInput" class="form-label fw-semibold small text-secondary">Book Title <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="bookTitleInput" placeholder="e.g. Operating Systems Principles" required>
+                            <div class="invalid-feedback">Book title is required.</div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="bookAuthorInput" class="form-label fw-semibold small text-secondary">Author(s) <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="bookAuthorInput" placeholder="e.g. Silberschatz & Galvin" required>
+                            <div class="invalid-feedback">Author name is required.</div>
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-6">
+                                <label for="bookCategoryInput" class="form-label fw-semibold small text-secondary">Category <span class="text-danger">*</span></label>
+                                <select class="form-select" id="bookCategoryInput" required>
+                                    <option value="" disabled selected>Select Category...</option>
+                                    <option value="Computer Science">Computer Science</option>
+                                    <option value="Artificial Intelligence">Artificial Intelligence</option>
+                                    <option value="Data Science">Data Science</option>
+                                    <option value="Mathematics">Mathematics</option>
+                                    <option value="Physics">Physics</option>
+                                    <option value="Literature">Literature</option>
+                                    <option value="Engineering">Engineering</option>
+                                </select>
+                                <div class="invalid-feedback">Please select a category.</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="bookQuantityInput" class="form-label fw-semibold small text-secondary">Total Quantity <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="bookQuantityInput" min="1" max="100" value="5" required>
+                                <div class="invalid-feedback">Quantity must be &gt;= 1.</div>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="bookIsbnInput" class="form-label fw-semibold small text-secondary">ISBN Number <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="bookIsbnInput" placeholder="e.g. 978-0131103627" required>
+                            <div class="invalid-feedback">ISBN is required.</div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-teal px-4 fw-semibold">
+                                <i class="bi bi-plus-lg me-1"></i>Save Book
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Layout Scripts -->
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+
+    <script>
+        let allBooks = [];
+
+        document.addEventListener('DOMContentLoaded', function () {
+            allBooks = LibraryStore.getBooks();
+            renderBooks();
+
+            // Search and filter listeners
+            document.getElementById('catalogSearchInput').addEventListener('input', renderBooks);
+            document.getElementById('categoryFilter').addEventListener('change', renderBooks);
+            document.getElementById('availabilityFilter').addEventListener('change', renderBooks);
+            document.getElementById('sortOrder').addEventListener('change', renderBooks);
+
+            // Add Book Form Handler
+            const addBookForm = document.getElementById('addBookForm');
+            addBookForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+
+                if (!addBookForm.checkValidity()) {
+                    e.stopPropagation();
+                    addBookForm.classList.add('was-validated');
+                    return;
+                }
+
+                const title = document.getElementById('bookTitleInput').value;
+                const author = document.getElementById('bookAuthorInput').value;
+                const category = document.getElementById('bookCategoryInput').value;
+                const isbn = document.getElementById('bookIsbnInput').value;
+                const qty = document.getElementById('bookQuantityInput').value;
+
+                const result = LibraryStore.addBook(title, author, isbn, category, qty);
+                if (result.success) {
+                    showToast('Book Added', `"${result.book.title}" is now available in the catalog.`);
+                    // Dismiss modal
+                    const modalEl = document.getElementById('addBookModal');
+                    const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                    if (modalInstance) modalInstance.hide();
+
+                    addBookForm.reset();
+                    addBookForm.classList.remove('was-validated');
+
+                    // Refresh books from store
+                    allBooks = LibraryStore.getBooks();
+                    renderBooks();
+                }
+            });
+        });
+
+        function resetFilters() {
+            document.getElementById('catalogSearchInput').value = '';
+            document.getElementById('categoryFilter').value = 'ALL';
+            document.getElementById('availabilityFilter').value = 'ALL';
+            document.getElementById('sortOrder').value = 'TITLE_ASC';
+            renderBooks();
+        }
+
+        function renderBooks() {
+            const query = document.getElementById('catalogSearchInput').value.toLowerCase().trim();
+            const category = document.getElementById('categoryFilter').value;
+            const availability = document.getElementById('availabilityFilter').value;
+            const sortOrder = document.getElementById('sortOrder').value;
+
+            // Filter
+            let filtered = allBooks.filter(book => {
+                const matchesQuery = !query || 
+                    book.title.toLowerCase().includes(query) ||
+                    book.author.toLowerCase().includes(query) ||
+                    book.isbn.toLowerCase().includes(query) ||
+                    book.id.toLowerCase().includes(query);
+
+                const matchesCat = (category === 'ALL') || (book.category === category);
+                const matchesAvail = (availability === 'ALL') || 
+                    (availability === 'AVAILABLE' && book.availableCopies > 0) ||
+                    (availability === 'OUT_OF_STOCK' && book.availableCopies === 0);
+
+                return matchesQuery && matchesCat && matchesAvail;
+            });
+
+            // Sort
+            filtered.sort((a, b) => {
+                if (sortOrder === 'TITLE_ASC') return a.title.localeCompare(b.title);
+                if (sortOrder === 'TITLE_DESC') return b.title.localeCompare(a.title);
+                if (sortOrder === 'COPIES_DESC') return b.availableCopies - a.availableCopies;
+                return 0;
+            });
+
+            const container = document.getElementById('booksGridContainer');
+            const noBooks = document.getElementById('noBooksFound');
+
+            if (filtered.length === 0) {
+                container.innerHTML = '';
+                noBooks.classList.remove('d-none');
+            } else {
+                noBooks.classList.add('d-none');
+                let html = '';
+                filtered.forEach(book => {
+                    const isAvailable = book.availableCopies > 0;
+                    const badgeClass = isAvailable ? 'bg-success' : 'bg-danger';
+                    const badgeText = isAvailable ? `${book.availableCopies} Available` : 'Out of Stock';
+
+                    html += `
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="book-card shadow-sm">
+                                <div class="book-card-cover" style="background: ${book.coverBg || 'linear-gradient(135deg, #1e3a8a, #0284c7)'};">
+                                    <i class="bi bi-book"></i>
+                                    <span class="badge position-absolute top-0 end-0 m-2 px-2 py-1 ${badgeClass}">
+                                        ${badgeText}
+                                    </span>
+                                </div>
+                                <div class="book-card-body">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="badge badge-category">${book.category}</span>
+                                        <small class="text-muted fw-mono">${book.id}</small>
+                                    </div>
+                                    <h3 class="book-card-title fs-6">${book.title}</h3>
+                                    <div class="book-card-author">
+                                        <i class="bi bi-pen me-1"></i>${book.author}
+                                    </div>
+                                    <div class="mt-auto pt-2 text-secondary small">
+                                        <div><small class="text-muted">ISBN:</small> <span class="fw-mono">${book.isbn}</span></div>
+                                        <div><small class="text-muted">Total Copies:</small> <span class="fw-bold">${book.totalCopies}</span></div>
+                                    </div>
+                                </div>
+                                <div class="book-card-footer">
+                                    <span class="small fw-semibold ${isAvailable ? 'text-teal-primary' : 'text-danger'}">
+                                        <i class="bi ${isAvailable ? 'bi-check2' : 'bi-x'}"></i>
+                                        ${book.availableCopies} of ${book.totalCopies} in stock
+                                    </span>
+                                    <a href="/issue" class="btn btn-sm btn-outline-teal ${isAvailable ? '' : 'disabled'}">
+                                        <i class="bi bi-journal-plus me-1"></i>Issue
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                container.innerHTML = html;
+            }
+        }
+    </script>
+</body>
+</html>

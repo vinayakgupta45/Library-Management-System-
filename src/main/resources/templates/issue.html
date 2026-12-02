@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Issue Books')}"></head>
+<body class="bg-light">
+
+    <!-- Sidebar Fragment -->
+    <div th:replace="~{fragments/layout :: sidebar('issue')}"></div>
+
+    <!-- Main Wrapper -->
+    <div class="main-wrapper">
+        <!-- Topbar Fragment -->
+        <div th:replace="~{fragments/layout :: topbar('Issue Books Desk')}"></div>
+
+        <main class="page-content">
+            <!-- Prototype Educational Notice -->
+            <div th:replace="~{fragments/layout :: banner}"></div>
+
+            <!-- Header & Search -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4">
+                <div>
+                    <h2 class="h4 fw-bold text-navy mb-1">Self-Service Issue Desk</h2>
+                    <p class="text-secondary small mb-0">Select any available volume to simulate issuing it under your student account.</p>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="badge bg-white text-secondary border px-3 py-2 rounded-3 shadow-sm">
+                        <i class="bi bi-clock-history text-teal-primary me-1"></i>Standard Loan: <strong>14 Days</strong>
+                    </span>
+                </div>
+            </div>
+
+            <!-- Toolbar: Search & Category Filter -->
+            <div class="custom-card shadow-sm border-0 p-3 mb-4">
+                <div class="row g-2 align-items-center">
+                    <div class="col-12 col-md-8">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light text-muted border-end-0"><i class="bi bi-search"></i></span>
+                            <input type="text" id="issueSearchInput" class="form-control border-start-0" placeholder="Filter available books by title, author, or Book ID...">
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-4">
+                        <select id="issueCategoryFilter" class="form-select">
+                            <option value="ALL">All Departments & Categories</option>
+                            <option value="Computer Science">Computer Science</option>
+                            <option value="Artificial Intelligence">Artificial Intelligence</option>
+                            <option value="Data Science">Data Science</option>
+                            <option value="Mathematics">Mathematics</option>
+                            <option value="Physics">Physics</option>
+                            <option value="Literature">Literature</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Books Table -->
+            <div class="custom-card shadow-sm border-0">
+                <div class="custom-card-header bg-white">
+                    <h3 class="custom-card-title fs-6">
+                        <i class="bi bi-journal-arrow-down text-teal-primary me-2"></i>Available Library Collection
+                    </h3>
+                    <span class="badge bg-light text-secondary border fw-semibold" id="issueCounterBadge">Loading stock...</span>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table custom-table table-hover align-middle mb-0" id="issueTable">
+                        <thead>
+                            <tr>
+                                <th>Book ID</th>
+                                <th>Book Title & Author</th>
+                                <th>Category</th>
+                                <th>Available / Total</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="issueTbody">
+                            <!-- Hydrated dynamically from localStorage -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="noIssueBooks" class="empty-state d-none">
+                    <div class="empty-state-icon"><i class="bi bi-journal-x"></i></div>
+                    <h5 class="fw-bold">No Books Found</h5>
+                    <p class="text-secondary small mb-0">No volumes match your search terms or all copies are issued.</p>
+                </div>
+            </div>
+
+        </main>
+
+        <!-- Footer Fragment -->
+        <div th:replace="~{fragments/layout :: footer}"></div>
+    </div>
+
+    <!-- Issue Confirmation Modal -->
+    <div class="modal fade" id="issueConfirmModal" tabindex="-1" aria-labelledby="issueConfirmModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content rounded-4 border-0 shadow">
+                <div class="modal-header border-bottom p-4 pb-3">
+                    <h5 class="modal-title fw-bold" id="issueConfirmModalLabel">
+                        <i class="bi bi-check2-circle text-teal-primary me-2"></i>Confirm Book Issuance
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <p class="text-secondary small mb-3">Please verify the loan details below before completing issuance.</p>
+                    
+                    <div class="card bg-light border-0 rounded-3 p-3 mb-3">
+                        <div class="mb-2">
+                            <span class="badge bg-teal-primary text-white mb-1" id="modalBookCategory">Category</span>
+                            <h6 class="fw-bold text-navy mb-0" id="modalBookTitle">Book Title</h6>
+                            <small class="text-secondary" id="modalBookAuthor">Author Name</small>
+                        </div>
+                        <div class="border-top pt-2 mt-2 d-flex justify-content-between small text-secondary">
+                            <span>Book ID: <strong id="modalBookId" class="text-dark">BK-101</strong></span>
+                            <span>Stock Left: <strong id="modalStockCount" class="text-teal-primary">5 copies</strong></span>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <div class="border rounded-3 p-2 text-center bg-white">
+                                <small class="text-muted d-block">Issue Date (Simulated)</small>
+                                <strong class="text-dark small" id="modalIssueDate">Today</strong>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="border rounded-3 p-2 text-center bg-white border-warning-subtle">
+                                <small class="text-warning-emphasis d-block fw-semibold">Due Date (14 Days)</small>
+                                <strong class="text-dark small" id="modalDueDate">+14 Days</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="alert alert-light border small text-muted mb-0">
+                        <i class="bi bi-person-circle me-1"></i>Issuing to: <strong class="text-dark student-name-display">Alex Rivera</strong> (<span class="student-id-display">STU-2024-001</span>)
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top p-3 px-4">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-teal px-4 fw-semibold" id="confirmIssueBtn">
+                        <i class="bi bi-check-lg me-1"></i>Confirm & Issue Book
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Layout Scripts -->
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+
+    <script>
+        let booksList = [];
+        let selectedBook = null;
+
+        document.addEventListener('DOMContentLoaded', function () {
+            booksList = LibraryStore.getBooks();
+            renderIssueTable();
+
+            document.getElementById('issueSearchInput').addEventListener('input', renderIssueTable);
+            document.getElementById('issueCategoryFilter').addEventListener('change', renderIssueTable);
+
+            // Confirm Issue Button in Modal
+            document.getElementById('confirmIssueBtn').addEventListener('click', function () {
+                if (!selectedBook) return;
+
+                const result = LibraryStore.issueBook(selectedBook.id);
+                if (result.success) {
+                    // Close modal
+                    const modalEl = document.getElementById('issueConfirmModal');
+                    const modalInstance = bootstrap.Modal.getInstance(modalEl);
+                    if (modalInstance) modalInstance.hide();
+
+                    showToast('Book Issued!', result.message);
+                    
+                    // Refresh books from store
+                    booksList = LibraryStore.getBooks();
+                    renderIssueTable();
+                } else {
+                    showToast('Issuing Failed', result.message, 'danger');
+                }
+            });
+        });
+
+        function openIssueModal(bookId) {
+            selectedBook = booksList.find(b => b.id === bookId);
+            if (!selectedBook) return;
+
+            if (selectedBook.availableCopies <= 0) {
+                showToast('Unavailable', `No copies of "${selectedBook.title}" are currently available.`, 'danger');
+                return;
+            }
+
+            const today = new Date();
+            const dueDate = new Date(today);
+            dueDate.setDate(today.getDate() + 14);
+
+            document.getElementById('modalBookCategory').textContent = selectedBook.category;
+            document.getElementById('modalBookTitle').textContent = selectedBook.title;
+            document.getElementById('modalBookAuthor').textContent = selectedBook.author;
+            document.getElementById('modalBookId').textContent = selectedBook.id;
+            document.getElementById('modalStockCount').textContent = `${selectedBook.availableCopies} available`;
+            document.getElementById('modalIssueDate').textContent = LibraryStore.formatDate(today);
+            document.getElementById('modalDueDate').textContent = LibraryStore.formatDate(dueDate);
+
+            const modal = new bootstrap.Modal(document.getElementById('issueConfirmModal'));
+            modal.show();
+        }
+
+        function renderIssueTable() {
+            const query = document.getElementById('issueSearchInput').value.toLowerCase().trim();
+            const category = document.getElementById('issueCategoryFilter').value;
+
+            const filtered = booksList.filter(book => {
+                const matchesQuery = !query ||
+                    book.title.toLowerCase().includes(query) ||
+                    book.author.toLowerCase().includes(query) ||
+                    book.id.toLowerCase().includes(query);
+                const matchesCat = (category === 'ALL') || (book.category === category);
+                return matchesQuery && matchesCat;
+            });
+
+            const tbody = document.getElementById('issueTbody');
+            const noBooks = document.getElementById('noIssueBooks');
+            const badge = document.getElementById('issueCounterBadge');
+
+            badge.textContent = `${filtered.length} volumes listed`;
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                noBooks.classList.remove('d-none');
+            } else {
+                noBooks.classList.add('d-none');
+                let html = '';
+                filtered.forEach(book => {
+                    const isAvailable = book.availableCopies > 0;
+                    const stockRatio = `${book.availableCopies} / ${book.totalCopies}`;
+                    const statusBadge = isAvailable
+                        ? `<span class="badge bg-success-subtle text-success px-2 py-1"><i class="bi bi-check-circle me-1"></i>Available</span>`
+                        : `<span class="badge bg-danger-subtle text-danger px-2 py-1"><i class="bi bi-x-circle me-1"></i>Out of Stock</span>`;
+
+                    html += `
+                        <tr>
+                            <td><span class="fw-mono small text-muted">${book.id}</span></td>
+                            <td>
+                                <div class="fw-bold text-navy">${book.title}</div>
+                                <div class="text-secondary small">${book.author}</div>
+                            </td>
+                            <td><span class="badge badge-category">${book.category}</span></td>
+                            <td>
+                                <span class="fw-semibold ${isAvailable ? 'text-teal-primary' : 'text-danger'}">${stockRatio}</span>
+                            </td>
+                            <td>${statusBadge}</td>
+                            <td class="text-end">
+                                <button type="button" class="btn btn-sm ${isAvailable ? 'btn-teal' : 'btn-outline-secondary disabled'}"
+                                        onclick="openIssueModal('${book.id}')">
+                                    <i class="bi bi-journal-plus me-1"></i>Issue
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                tbody.innerHTML = html;
+            }
+        }
+    </script>
+</body>
+</html>

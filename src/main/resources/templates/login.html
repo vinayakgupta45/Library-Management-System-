@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Portal Sign In')}"></head>
+<body class="bg-light d-flex flex-column min-vh-100">
+
+    <div class="container my-auto py-5">
+        <div class="row justify-content-center">
+            <div class="col-12 col-md-8 col-lg-5">
+                
+                <!-- Brand Header -->
+                <div class="text-center mb-4">
+                    <div class="d-inline-flex align-items-center justify-content-center bg-dark text-white rounded-circle p-3 mb-3 shadow-sm" style="width: 68px; height: 68px; background-color: #0f172a !important;">
+                        <i class="bi bi-book-half fs-2 text-info"></i>
+                    </div>
+                    <h2 class="fw-bold text-navy mb-1" style="color: #0f172a;">Athena College Library</h2>
+                    <p class="text-secondary small">Automated Library Management System &bull; Student Portal</p>
+                </div>
+
+                <!-- Login Card -->
+                <div class="card shadow-sm border-0 rounded-4 overflow-hidden mb-4">
+                    <div class="card-header bg-white border-bottom p-4 pb-3">
+                        <h4 class="card-title fw-bold mb-1 fs-5">Student Sign In</h4>
+                        <p class="text-muted small mb-0">Enter your credentials or choose a 1-click demo student profile.</p>
+                    </div>
+
+                    <div class="card-body p-4">
+                        
+                        <div id="loginAlertBox" class="alert alert-danger d-none" role="alert">
+                            <i class="bi bi-exclamation-circle-fill me-2"></i>
+                            <span id="loginAlertMsg">Invalid credentials.</span>
+                        </div>
+
+                        <form id="loginForm" novalidate>
+                            <div class="mb-3">
+                                <label for="loginIdentifier" class="form-label fw-semibold small text-secondary">Student ID or College Email</label>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-person"></i></span>
+                                    <input type="text" class="form-control border-start-0" id="loginIdentifier" placeholder="e.g. STU-2024-001 or alex.rivera@college.edu" required>
+                                </div>
+                                <div class="invalid-feedback">Please enter your Student ID or College Email.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <label for="loginPassword" class="form-label fw-semibold small text-secondary">Password</label>
+                                    <span class="small text-muted">(Any mock password works)</span>
+                                </div>
+                                <div class="input-group">
+                                    <span class="input-group-text bg-light border-end-0 text-muted"><i class="bi bi-lock"></i></span>
+                                    <input type="password" class="form-control border-start-0" id="loginPassword" placeholder="Enter password" required>
+                                </div>
+                                <div class="invalid-feedback">Please enter your password.</div>
+                            </div>
+
+                            <button type="submit" class="btn btn-teal w-100 py-2 fw-semibold shadow-sm mb-3">
+                                <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Library
+                            </button>
+                        </form>
+
+                        <div class="position-relative text-center my-4">
+                            <hr class="text-muted">
+                            <span class="position-absolute top-50 start-50 translate-middle bg-white px-3 text-muted small fw-semibold">OR QUICK DEMO LOGIN</span>
+                        </div>
+
+                        <!-- 1-Click Demo Profiles -->
+                        <div class="d-grid gap-2">
+                            <button type="button" class="btn btn-outline-secondary text-start d-flex align-items-center justify-content-between p-2 rounded-3 demo-login-btn"
+                                    data-id="STU-2024-001" data-name="Alex Rivera" data-email="alex.rivera@college.edu" data-dept="Computer Science & Engineering">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-primary-subtle text-primary rounded-circle p-2"><i class="bi bi-person-fill"></i></span>
+                                    <div>
+                                        <div class="fw-semibold small text-dark">Alex Rivera (STU-2024-001)</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;">Computer Science &bull; 3 Active / Overdue Loans</div>
+                                    </div>
+                                </div>
+                                <i class="bi bi-arrow-right text-muted"></i>
+                            </button>
+
+                            <button type="button" class="btn btn-outline-secondary text-start d-flex align-items-center justify-content-between p-2 rounded-3 demo-login-btn"
+                                    data-id="STU-2024-002" data-name="Priya Sharma" data-email="priya.sharma@college.edu" data-dept="Artificial Intelligence">
+                                <div class="d-flex align-items-center gap-2">
+                                    <span class="badge bg-teal-light text-teal rounded-circle p-2" style="background-color: #ccfbf1; color: #0d9488;"><i class="bi bi-person-fill"></i></span>
+                                    <div>
+                                        <div class="fw-semibold small text-dark">Priya Sharma (STU-2024-002)</div>
+                                        <div class="text-muted" style="font-size: 0.75rem;">AI & Data Science &bull; 2nd Year</div>
+                                    </div>
+                                </div>
+                                <i class="bi bi-arrow-right text-muted"></i>
+                            </button>
+                        </div>
+
+                    </div>
+
+                    <div class="card-footer bg-light p-3 text-center border-top">
+                        <span class="text-secondary small">Don't have an account? </span>
+                        <a th:href="@{/register}" class="fw-semibold text-decoration-none" style="color: #0d9488;">Register Student</a>
+                    </div>
+                </div>
+
+                <!-- Informational Disclaimer Box -->
+                <div class="card bg-white border border-light-subtle shadow-sm p-3 rounded-3 text-center">
+                    <p class="small text-muted mb-0">
+                        <i class="bi bi-shield-check text-success me-1"></i>
+                        <strong>Frontend Prototype:</strong> Authentication is simulated for student exploration. No database queries are performed.
+                    </p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Layout Scripts -->
+    <div th:replace="~{fragments/layout :: scripts}"></div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const loginForm = document.getElementById('loginForm');
+            const alertBox = document.getElementById('loginAlertBox');
+            const alertMsg = document.getElementById('loginAlertMsg');
+
+            // Quick Demo Login Buttons
+            document.querySelectorAll('.demo-login-btn').forEach(btn => {
+                btn.addEventListener('click', function () {
+                    const id = this.getAttribute('data-id');
+                    const name = this.getAttribute('data-name');
+                    const email = this.getAttribute('data-email');
+                    const dept = this.getAttribute('data-dept');
+
+                    LibraryStore.loginStudent(id, name, email, dept);
+                    showToast('Welcome!', `Logged in as ${name}`);
+                    setTimeout(() => {
+                        window.location.href = '/dashboard';
+                    }, 400);
+                });
+            });
+
+            // Form Submit with Validation
+            loginForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                alertBox.classList.add('d-none');
+
+                if (!loginForm.checkValidity()) {
+                    e.stopPropagation();
+                    loginForm.classList.add('was-validated');
+                    return;
+                }
+
+                const identifier = document.getElementById('loginIdentifier').value.trim();
+                const password = document.getElementById('loginPassword').value;
+
+                if (!identifier || !password) {
+                    alertMsg.textContent = 'Please provide both ID/Email and password.';
+                    alertBox.classList.remove('d-none');
+                    return;
+                }
+
+                // Simulate login
+                let studentName = 'Alex Rivera';
+                if (identifier.toLowerCase().includes('priya')) studentName = 'Priya Sharma';
+                else if (identifier.toLowerCase().includes('marcus')) studentName = 'Marcus Vance';
+                else if (!identifier.startsWith('STU-')) studentName = identifier.split('@')[0];
+
+                LibraryStore.loginStudent(identifier.toUpperCase(), studentName, identifier, 'Engineering');
+                showToast('Login Successful', `Redirecting to your dashboard...`);
+                setTimeout(() => {
+                    window.location.href = '/dashboard';
+                }, 400);
+            });
+        });
+    </script>
+</body>
+</html>
